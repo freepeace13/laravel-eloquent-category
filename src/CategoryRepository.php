@@ -3,6 +3,8 @@
 namespace EloquentCategory;
 
 use EloquentCategory\Exceptions\CategorizableException;
+use Kalnoy\Nestedset\Collection;
+use Kalnoy\Nestedset\QueryBuilder;
 
 class CategoryRepository
 {
@@ -14,10 +16,9 @@ class CategoryRepository
     /**
      * Create a new repository instance.
      *
-     * @param  string $cluster
      * @return void
      */
-    public function __construct(string $cluster = null)
+    public function __construct(string $cluster)
     {
         $this->cluster = $this->validateCluster($cluster);
     }
@@ -25,43 +26,44 @@ class CategoryRepository
     /**
      * Get clustered categories collection.
      *
-     * @return \Kalnoy\Nestedset\Collection
+     * @return Collection
      */
     public function getCollection()
     {
-        return $this->getRoot()->children()->get();
+        return $this->getRoot()->children()->defaultOrder()->get();
     }
 
     /**
-     * Transform the categories collection into "heirarchy" structure.
+     * Transform the categories collection into nested tree.
      *
-     * @return \Kalnoy\Nestedset\Collection
+     * @return Collection
      */
     public function getTree()
     {
-        return $this->getCollection()->toTree();
+        return $this->clusteredQuery()->defaultOrder()->get()->toTree();
     }
 
     /**
      * Get all siblings category at the given depth level.
      *
-     * @param integer $depth
-     * @return \Kalnoy\Nestedset\Collection
+     * @return Collection
      */
     public function allInDepth(int $depth = 1)
     {
         return $this->clusteredQuery()
             ->withDepth()
-            ->having('depth', '=', max(1, $depth))
-            ->get();
+            ->defaultOrder()
+            ->get()
+            ->where('depth', max(1, $depth))
+            ->values();
     }
 
     /**
      * Create the root node of the current cluster if not exists.
      *
-     * @return \EloquentCategory\Category
+     * @return Category
      *
-     * @throws \EloquentCategory\Exceptions\CategorizableException
+     * @throws CategorizableException
      */
     public function createRootOrFirst()
     {
@@ -69,7 +71,7 @@ class CategoryRepository
 
         if (is_null($rootNode)) {
             $rootNode = (Categorization::getModel())::create([
-                'name' => $this->cluster
+                'name' => $this->cluster,
             ]);
         }
 
@@ -79,24 +81,25 @@ class CategoryRepository
     /**
      * Create a child category of the given parent.
      *
-     * @param array $attributes
-     * @param  int|null $parent
-     * @return \EloquentCategory\Category
+     * @param  Category|int|null  $parent
+     * @return Category
      *
-     * @throws \EloquentCategory\Exceptions\CategorizableException
+     * @throws CategorizableException
      */
     public function create(array $attributes, $parent = null)
     {
+        $root = $this->getRoot();
+
         if (is_null($parent)) {
-            $parent = $this->getRoot();
+            $parent = $root;
         }
 
         if (is_numeric($parent)) {
-            $parent = $this->findById($parent);
+            $parent = $this->findById($parent) ?? throw CategorizableException::unknownCategory();
         }
 
-        if (! $parent->isRoot() && ! $parent->isDescendantOf($this->getRoot())) {
-            throw CategorizableException::unrelatedParent($parent, $this->getRoot());
+        if (! $parent->is($root) && ! $parent->isDescendantOf($root)) {
+            throw CategorizableException::unrelatedParent($parent, $root);
         }
 
         return (Categorization::getModel())::create($attributes, $parent);
@@ -105,8 +108,7 @@ class CategoryRepository
     /**
      * Find clustered child category by ID.
      *
-     * @param integer $id
-     * @return \EloquentCategory\Category
+     * @return Category|null
      */
     public function findById(int $id)
     {
@@ -116,8 +118,7 @@ class CategoryRepository
     /**
      *  Find clustered child category by name.
      *
-     * @param string $name
-     * @return \EloquentCategory\Category
+     * @return Category|null
      */
     public function findByName(string $name)
     {
@@ -127,8 +128,7 @@ class CategoryRepository
     /**
      *  Find clustered child category by slug.
      *
-     * @param string $slug
-     * @return \EloquentCategory\Category
+     * @return Category|null
      */
     public function findBySlug(string $slug)
     {
@@ -138,7 +138,7 @@ class CategoryRepository
     /**
      * Determine particular cluster already has root node.
      *
-     * @return boolean
+     * @return bool
      */
     public function hasRoot()
     {
@@ -148,7 +148,7 @@ class CategoryRepository
     /**
      * Get the clustered category root node.
      *
-     * @return \EloquentCategory\Category
+     * @return Category|null
      */
     public function getRoot()
     {
@@ -161,7 +161,7 @@ class CategoryRepository
     /**
      * Get and add clustered constraints query into the builder.
      *
-     * @return \Kalnoy\Nestedset\QueryBuilder
+     * @return QueryBuilder
      */
     public function clusteredQuery()
     {
@@ -171,10 +171,9 @@ class CategoryRepository
     /**
      * Validate model/cluster name.
      *
-     * @param string $cluster
      * @return string
      *
-     * @throws \EloquentCategory\Exceptions\CategorizableException
+     * @throws CategorizableException
      */
     protected function validateCluster(string $cluster)
     {
@@ -188,7 +187,7 @@ class CategoryRepository
     /**
      * Get the query builder without clustered category constraints.
      *
-     * @return \Kalnoy\Nestedset\QueryBuilder
+     * @return QueryBuilder
      */
     public static function baseQuery()
     {

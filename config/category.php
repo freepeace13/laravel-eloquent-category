@@ -1,20 +1,25 @@
 <?php
 
+use App\Models\BlogPost;
+use App\Models\Product;
+use App\Models\Store;
+use EloquentCategory\Category;
+
 return [
-    'model' => EloquentCategory\Category::class,
+    'model' => Category::class,
 
     'clusters' => [
         'products' => [
-            'model' => App\Models\Product::class,
-            'source_path' => __DIR__ . '../resources/products.json'
+            'model' => Product::class,
+            'source_path' => __DIR__.'/../resources/products.json',
         ],
 
         'stores' => [
-            'model' => App\Models\Store::class
+            'model' => Store::class,
         ],
 
         'blog_posts' => [
-            'model' => App\Models\BlogPost::class
-        ]
+            'model' => BlogPost::class,
+        ],
     ],
 ];

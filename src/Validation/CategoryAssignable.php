@@ -13,14 +13,14 @@ class CategoryAssignable extends BaseRule
      */
     public function passes($attribute, $value, $parameters = [])
     {
-        return $this->findCategory($value)->isLastDescendant();
+        return (bool) $this->findCategory($value)?->isLastDescendant();
     }
 
-     /**
-      * Get the validation error message.
-      *
-      * @return string
-      */
+    /**
+     * Get the validation error message.
+     *
+     * @return string
+     */
     public function message()
     {
         return 'The :attribute you are using is invalid';

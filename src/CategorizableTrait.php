@@ -2,20 +2,18 @@
 
 namespace EloquentCategory;
 
-use Ankurk91\Eloquent\MorphToOne;
+use Ankurk91\Eloquent\HasMorphToOne;
+use Ankurk91\Eloquent\Relations\MorphToOne;
+use EloquentCategory\Exceptions\CategorizableException;
 use Illuminate\Database\Eloquent\Builder;
-use EloquentCategory\CategoryRepository;
-use EloquentCategory\Exceptions\CategorizationException;
 
 trait CategorizableTrait
 {
-    use MorphToOne;
+    use HasMorphToOne;
 
     /**
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @param \EloquentCategory\Category|int|string $category
-     *
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  Category|int|string  $category
+     * @return Builder
      */
     public function scopeWhereCategory(Builder $query, $category)
     {
@@ -28,15 +26,17 @@ trait CategorizableTrait
         }
 
         return $query->whereHas('category', function ($query) use ($category) {
-            $query->whereKey($category->id);
+            $query->whereKey($category?->getKey());
         });
     }
 
     /**
      * Sets the category of model.
      *
-     * @param  \EloquentCategory\Category|int
-     * @return int
+     * @param  Category|int|string  $category
+     * @return array
+     *
+     * @throws CategorizableException
      */
     public function setCategory($category)
     {
@@ -48,8 +48,12 @@ trait CategorizableTrait
             $category = static::categories()->findBySlug($category);
         }
 
+        if (is_null($category)) {
+            throw CategorizableException::unknownCategory();
+        }
+
         if (! $category->isLastDescendantOf(static::categories()->getRoot())) {
-            throw CategorizationException::unassignable($category, $this);
+            throw CategorizableException::unassignable($category, $this);
         }
 
         return $this->category()->sync($category);
@@ -68,17 +72,17 @@ trait CategorizableTrait
     /**
      * Get the category relation of model.
      *
-     * @return \Ankurk91\Eloquent\Relations\MorphToOne
+     * @return MorphToOne
      */
     public function category()
     {
-        return $this->morphToOne(config('category.model'), 'categorizable');
+        return $this->morphToOne(config('category.model'), 'categorizable', Categorization::TABLE);
     }
 
     /**
      * Instantiates new category repository instance of model.
      *
-     * @return \EloquentCategory\CategoryRepository
+     * @return CategoryRepository
      */
     public static function categories()
     {
