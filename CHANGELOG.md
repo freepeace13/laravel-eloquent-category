@@ -4,6 +4,23 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
+### Changed
+- Category names only need to be unique within a cluster, so two models can use the same name. Categories now store their `cluster`.
+
+### Added
+- CI runs on MySQL and PostgreSQL as well as SQLite.
+
+### Upgrading from 0.1.0
+
+This release needs a new migration, which fills in the cluster of existing categories:
+
+```bash
+php artisan vendor:publish --provider="EloquentCategory\EloquentCategoryServiceProvider" --tag=migrations
+php artisan migrate
+```
+
 ## [0.1.0] - 2027-01-01
 
 First tagged release. The entries below are relative to the untagged 2020 code.
@@ -30,5 +47,6 @@ First tagged release. The entries below are relative to the untagged 2020 code.
 ### Added
 - MIT license, Pest test suite, Pint, Larastan, and CI on PHP 8.3–8.5 with Laravel 12–13.
 
-[Unreleased]: https://github.com/freepeace13/laravel-eloquent-category/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/freepeace13/laravel-eloquent-category/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/freepeace13/laravel-eloquent-category/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/freepeace13/laravel-eloquent-category/releases/tag/v0.1.0

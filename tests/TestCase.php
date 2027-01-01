@@ -22,7 +22,7 @@ abstract class TestCase extends Orchestra
 
     protected function defineEnvironment($app): void
     {
-        $app['config']->set('database.default', 'testing');
+        $app['config']->set('database.default', env('TEST_DB_CONNECTION', 'testing'));
         $app['config']->set('category.clusters', [
             'posts' => [
                 'model' => Post::class,
@@ -39,6 +39,7 @@ abstract class TestCase extends Orchestra
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         foreach (['posts', 'products'] as $table) {
+            Schema::dropIfExists($table);
             Schema::create($table, function (Blueprint $table) {
                 $table->id();
                 $table->string('title');

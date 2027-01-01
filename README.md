@@ -1,7 +1,8 @@
 # Laravel Eloquent Category
 
 [![CI](https://github.com/freepeace13/laravel-eloquent-category/actions/workflows/ci.yml/badge.svg)](https://github.com/freepeace13/laravel-eloquent-category/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/freepeace13/laravel-eloquent-category)](https://github.com/freepeace13/laravel-eloquent-category/releases)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/freepeace13/laravel-eloquent-category.svg)](https://packagist.org/packages/freepeace13/laravel-eloquent-category)
+[![Total Downloads](https://img.shields.io/packagist/dt/freepeace13/laravel-eloquent-category.svg)](https://packagist.org/packages/freepeace13/laravel-eloquent-category)
 [![License](https://img.shields.io/github/license/freepeace13/laravel-eloquent-category)](LICENSE)
 
 Nested categories for Laravel Eloquent models. Each model gets its own category tree (a *cluster*), and each record is assigned to one category in that tree.
@@ -26,21 +27,20 @@ Post::categories()->getTree();
 
 ## Installation
 
-The package is not on Packagist yet, so add the repository first:
-
 ```bash
-composer config repositories.laravel-eloquent-category vcs https://github.com/freepeace13/laravel-eloquent-category
 composer require freepeace13/laravel-eloquent-category
 ```
 
-Publish the config and migration, then migrate:
+Publish the config and migrations, then migrate:
 
 ```bash
 php artisan vendor:publish --provider="EloquentCategory\EloquentCategoryServiceProvider"
 php artisan migrate
 ```
 
-The migration creates the `categories` and `categorizations` tables. If your app already has a `categories` table, the migration will fail rather than replace it.
+The migrations create the `categories` and `categorizations` tables. If your app already has a `categories` table, they fail rather than replace it.
+
+Upgrading from 0.1.0? See the [changelog](CHANGELOG.md#020---2027-01-01).
 
 ## Setup
 
@@ -180,9 +180,9 @@ The first argument is the cluster name or model class. The second is the column 
 
 ## Limitations
 
-Slugs are unique across the whole `categories` table, not per cluster:
+Category names must be unique within a cluster, even under different parents. Different clusters can use the same names.
 
-- Creating a category whose name already exists, in any cluster, fails with a unique constraint error. `categories:sync` hits the same error when two clusters share a name.
+- Creating a category whose slug already exists in its cluster, including the root's (the cluster name), fails with a unique constraint error.
 - When a name repeats within one source file, `categories:sync` keeps the first one and adds any children of the repeats to it. This affects the bundled `products.json` sample, which has repeated names.
 
 ## Development
