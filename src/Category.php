@@ -10,6 +10,7 @@ use Kalnoy\Nestedset\NodeTrait;
  * @property int $id
  * @property string $name
  * @property string $slug
+ * @property string|null $cluster
  */
 class Category extends Model
 {
@@ -31,6 +32,18 @@ class Category extends Model
     {
         static::saving(function ($category) {
             $category->slug = Str::slug($category->name, '-');
+
+            if (! $category->exists || $category->isDirty($category->getParentIdName())) {
+                $category->cluster = $category->getParentId()
+                    ? static::query()->whereKey($category->getParentId())->value('cluster')
+                    : $category->name;
+            }
+        });
+
+        static::updated(function ($category) {
+            if ($category->wasChanged('cluster')) {
+                $category->descendants()->update(['cluster' => $category->cluster]);
+            }
         });
     }
 
