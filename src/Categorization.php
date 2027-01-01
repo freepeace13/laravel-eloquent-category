@@ -2,8 +2,15 @@
 
 namespace EloquentCategory;
 
+use Illuminate\Database\Eloquent\Model;
+
 class Categorization
 {
+    /**
+     * The pivot table between categories and categorizable models.
+     */
+    public const TABLE = 'categorizations';
+
     /**
      * Get the class model of categorizable.
      *
@@ -27,8 +34,7 @@ class Categorization
     /**
      * Determine the given cluster/model is configured.
      *
-     * @param string $cluster
-     * @return boolean
+     * @return bool
      */
     public static function hasModelOrCluster(string $cluster)
     {
@@ -38,8 +44,7 @@ class Categorization
     /**
      * Determine given cluster name is configured.
      *
-     * @param string $name
-     * @return boolean
+     * @return bool
      */
     public static function hasCluster(string $name)
     {
@@ -49,8 +54,8 @@ class Categorization
     /**
      * Determine the given model is configured.
      *
-     * @param \Illuminate\Database\Eloquent\Model|string $model
-     * @return boolean
+     * @param  Model|string  $model
+     * @return bool
      */
     public static function hasModel($model)
     {
@@ -64,8 +69,8 @@ class Categorization
     /**
      * Get the cluster name by the given model
      *
-     * @param \Illuminate\Database\Eloquent\Model|string $model
-     * @return string
+     * @param  Model|string  $model
+     * @return string|null
      */
     public static function getClusterByModel($model)
     {
@@ -87,8 +92,7 @@ class Categorization
     /**
      * Get the model class of the given cluster.
      *
-     * @param string $name
-     * @return string
+     * @return string|null
      */
     public static function getModelByCluster(string $name)
     {

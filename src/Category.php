@@ -2,10 +2,15 @@
 
 namespace EloquentCategory;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Kalnoy\Nestedset\NodeTrait;
-use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $slug
+ */
 class Category extends Model
 {
     use NodeTrait;
@@ -13,7 +18,7 @@ class Category extends Model
     /**
      * The attributes that are mass assignable.
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = ['name'];
 
@@ -42,8 +47,7 @@ class Category extends Model
     /**
      * Determine the category last descendant of given node.
      *
-     * @param self $node
-     * @return boolean
+     * @return bool
      */
     public function isLastDescendantOf(self $node)
     {
@@ -53,7 +57,7 @@ class Category extends Model
     /**
      * Determine the category has no children means last descendant.
      *
-     * @return boolean
+     * @return bool
      */
     public function isLastDescendant()
     {

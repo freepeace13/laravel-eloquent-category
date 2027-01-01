@@ -1,0 +1,10 @@
+[
+    {
+        "name": "Programming",
+        "children": [
+            { "name": "PHP", "children": [{ "name": "Laravel" }] },
+            { "name": "JavaScript" }
+        ]
+    },
+    { "name": "Travel" }
+]

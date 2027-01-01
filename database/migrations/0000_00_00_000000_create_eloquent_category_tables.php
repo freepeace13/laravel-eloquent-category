@@ -13,8 +13,6 @@ class CreateEloquentCategoryTables extends Migration
      */
     public function up()
     {
-        Schema::dropIfExists('categories');
-
         Schema::create('categories', function (Blueprint $table) {
             $table->id();
             $table->string('name');
@@ -30,7 +28,7 @@ class CreateEloquentCategoryTables extends Migration
             $table->unique([
                 'categorizable_id',
                 'categorizable_type',
-                'category_id'
+                'category_id',
             ], 'categorizations_unique');
         });
     }

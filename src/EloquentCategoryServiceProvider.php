@@ -2,9 +2,8 @@
 
 namespace EloquentCategory;
 
-use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class EloquentCategoryServiceProvider extends ServiceProvider
 {
@@ -16,7 +15,7 @@ class EloquentCategoryServiceProvider extends ServiceProvider
     public function register()
     {
         $this->commands([
-            Commands\Synchronize::class
+            Commands\Synchronize::class,
         ]);
 
         $this->mergeConfig();
@@ -45,7 +44,8 @@ class EloquentCategoryServiceProvider extends ServiceProvider
                 function ($instance) use ($config) {
                     return $instance->morphedByMany(
                         $config['model'],
-                        'categorizable'
+                        'categorizable',
+                        Categorization::TABLE
                     );
                 }
             );
@@ -60,14 +60,14 @@ class EloquentCategoryServiceProvider extends ServiceProvider
     protected function publishConfig()
     {
         $this->publishes([
-            __DIR__.'/../config/category.php' => config_path('category.php')
+            __DIR__.'/../config/category.php' => config_path('category.php'),
         ], 'config');
     }
 
     protected function publishMigrations()
     {
         $this->publishes([
-            __DIR__.'/../database/migrations/' => database_path('migrations')
+            __DIR__.'/../database/migrations/' => database_path('migrations'),
         ], 'migrations');
     }
 }

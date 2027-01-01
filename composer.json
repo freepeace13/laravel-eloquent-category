@@ -1,36 +1,58 @@
 {
     "name": "freepeace13/laravel-eloquent-category",
+    "description": "Nested, per-model category trees for Laravel Eloquent, built on nested sets.",
+    "license": "MIT",
+    "type": "library",
+    "keywords": ["laravel", "eloquent", "category", "categories", "nested-set", "tree", "taxonomy"],
+    "homepage": "https://github.com/freepeace13/laravel-eloquent-category",
     "authors": [
         {
             "name": "Kin Basco",
             "email": "freepeace13@gmail.com"
         }
     ],
+    "support": {
+        "issues": "https://github.com/freepeace13/laravel-eloquent-category/issues",
+        "source": "https://github.com/freepeace13/laravel-eloquent-category"
+    },
     "require": {
-        "php": "^7.2",
-        "kalnoy/nestedset": "^5.0",
-        "ankurk91/laravel-eloquent-relationships": "^1.1",
-        "illuminate/auth": "^7.29",
-        "illuminate/container": "^7.29",
-        "illuminate/contracts": "^7.29",
-        "illuminate/database": "^7.29"
+        "php": "^8.3",
+        "ankurk91/laravel-eloquent-relationships": "^2.4",
+        "illuminate/console": "^12.0 || ^13.0",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "illuminate/database": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0",
+        "kalnoy/nestedset": "^6.0.6 || ^7.0"
     },
     "require-dev": {
-        "orchestra/testbench": "^5.9",
-        "phpunit/phpunit": "^8.5"
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.18",
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "pestphp/pest": "^3.0 || ^4.0"
     },
     "autoload": {
         "psr-4": {
-            "EloquentCategory\\": "src"
+            "EloquentCategory\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "EloquentCategory\\Test\\": "tests"
+            "EloquentCategory\\Tests\\": "tests/"
         }
     },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        },
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
     "scripts": {
-        "test": "vendor/bin/phpunit"
+        "test": "pest",
+        "lint": "pint --test",
+        "format": "pint",
+        "analyse": "phpstan analyse --memory-limit=1G"
     },
     "extra": {
         "laravel": {

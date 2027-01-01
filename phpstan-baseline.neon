@@ -1,0 +1,49 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to private method whereIsRoot\(\) of parent class Illuminate\\Database\\Eloquent\\Relations\\Relation\<Illuminate\\Database\\Eloquent\\Model,Illuminate\\Database\\Eloquent\\Model,mixed\>\.$#'
+			identifier: method.private
+			count: 1
+			path: src/Category.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\:\:toTree\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/CategoryRepository.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:defaultOrder\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/CategoryRepository.php
+
+		-
+			message: '#^Method EloquentCategory\\CategoryRepository\:\:allInDepth\(\) should return Kalnoy\\Nestedset\\Collection but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/CategoryRepository.php
+
+		-
+			message: '#^Method EloquentCategory\\CategoryRepository\:\:findById\(\) should return EloquentCategory\\Category\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/CategoryRepository.php
+
+		-
+			message: '#^Method EloquentCategory\\CategoryRepository\:\:findByName\(\) should return EloquentCategory\\Category\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/CategoryRepository.php
+
+		-
+			message: '#^Method EloquentCategory\\CategoryRepository\:\:findBySlug\(\) should return EloquentCategory\\Category\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/CategoryRepository.php
+
+		-
+			message: '#^Method EloquentCategory\\CategoryRepository\:\:getRoot\(\) should return EloquentCategory\\Category\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/CategoryRepository.php

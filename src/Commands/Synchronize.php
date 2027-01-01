@@ -2,10 +2,11 @@
 
 namespace EloquentCategory\Commands;
 
+use EloquentCategory\Category;
+use EloquentCategory\CategoryRepository;
+use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
-use Illuminate\Console\Command;
-use EloquentCategory\CategoryRepository;
 
 class Synchronize extends Command
 {
@@ -24,16 +25,6 @@ class Synchronize extends Command
     protected $description = 'Synchronize categories from configured source json file.';
 
     /**
-     * Create a new command instance.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
-    /**
      * Execute the console command.
      *
      * @return int
@@ -47,20 +38,22 @@ class Synchronize extends Command
 
             $this->info("Root category [{$rootNode->name}] created.");
 
-            if (file_exists($sourcePath = Arr::get($config, 'source_path'))) {
+            $sourcePath = Arr::get($config, 'source_path');
+
+            if ($sourcePath && file_exists($sourcePath)) {
                 $descendants = json_decode(file_get_contents($sourcePath));
 
                 $this->traverse($descendants, $rootNode, $rootNode->name);
             }
         }
+
+        return self::SUCCESS;
     }
 
     /**
-      * @param array $categories
-      * @param \EloquentCategory\Category $parent
-      *
-      * @return void
-      */
+     * @param  Category  $parent
+     * @return void
+     */
     private function traverse(array $categories, $parent, string $cluster)
     {
         $repository = new CategoryRepository($cluster);

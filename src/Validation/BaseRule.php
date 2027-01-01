@@ -2,8 +2,10 @@
 
 namespace EloquentCategory\Validation;
 
-use Illuminate\Contracts\Validation\Rule;
+use EloquentCategory\Category;
 use EloquentCategory\CategoryRepository;
+use Illuminate\Contracts\Validation\Rule;
+use InvalidArgumentException;
 
 abstract class BaseRule implements Rule
 {
@@ -12,9 +14,9 @@ abstract class BaseRule implements Rule
      */
     protected $cluster;
 
-     /**
-      * @var string
-      */
+    /**
+     * @var string
+     */
     protected $column;
 
     /**
@@ -31,7 +33,7 @@ abstract class BaseRule implements Rule
     /**
      * Get repository instance.
      *
-     * @return \EloquentCategory\CategoryRepository
+     * @return CategoryRepository
      */
     protected function repository()
     {
@@ -41,11 +43,15 @@ abstract class BaseRule implements Rule
     /**
      * Find category according by given key.
      *
-     * @param mixed $value
-     * @return void
+     * @param  mixed  $value
+     * @return Category|null
      */
     protected function findCategory($value)
     {
+        if (! is_scalar($value) || ($this->column === 'id' && ! is_numeric($value))) {
+            return null;
+        }
+
         switch ($this->column) {
             case 'id':
                 return $this->repository()->findById($value);
@@ -53,6 +59,8 @@ abstract class BaseRule implements Rule
                 return $this->repository()->findBySlug($value);
             case 'name':
                 return $this->repository()->findByName($value);
+            default:
+                throw new InvalidArgumentException("Unsupported category column [{$this->column}].");
         }
     }
 
