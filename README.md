@@ -1,26 +1,54 @@
-# EloquentCategory
+# Laravel Eloquent Category
 
-### Dependencies
-1. https://github.com/lazychaser/laravel-nestedset
+[![CI](https://github.com/freepeace13/laravel-eloquent-category/actions/workflows/ci.yml/badge.svg)](https://github.com/freepeace13/laravel-eloquent-category/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/freepeace13/laravel-eloquent-category)](https://github.com/freepeace13/laravel-eloquent-category/releases)
+[![License](https://img.shields.io/github/license/freepeace13/laravel-eloquent-category)](LICENSE)
 
-### Setup
-Publishes config and migration file.
+Nested categories for Laravel Eloquent models. Each model gets its own category tree (a *cluster*), and each record is assigned to one category in that tree.
 
+```php
+$post->setCategory('laravel');
+
+Post::whereCategory('laravel')->get();
+
+Post::categories()->getTree();
 ```
-$ php artisan vendor:publish --provider="EloquentCategory\CategorizableServiceProvider"
-$ php artisan migrate
+
+- All trees share one `categories` table, stored as [nested sets](https://github.com/lazychaser/laravel-nestedset).
+- Records can only be assigned to leaf categories of their own model's tree.
+- Trees can be seeded from JSON files with an Artisan command.
+- Validation rules are included for category input.
+
+## Requirements
+
+- PHP 8.3, 8.4 or 8.5
+- Laravel 12 or 13
+
+## Installation
+
+The package is not on Packagist yet, so add the repository first:
+
+```bash
+composer config repositories.laravel-eloquent-category vcs https://github.com/freepeace13/laravel-eloquent-category
+composer require freepeace13/laravel-eloquent-category
 ```
 
-#### Model Setup
-Use `CategorizableTrait` in particular cluster model.
+Publish the config and migration, then migrate:
 
+```bash
+php artisan vendor:publish --provider="EloquentCategory\EloquentCategoryServiceProvider"
+php artisan migrate
 ```
-<?php
 
-namespace App\Models;
+The migration creates the `categories` and `categorizations` tables. If your app already has a `categories` table, the migration will fail rather than replace it.
 
-use Illuminate\Database\Eloquent\Model;
+## Setup
+
+### 1. Add the trait to your model
+
+```php
 use EloquentCategory\CategorizableTrait;
+use Illuminate\Database\Eloquent\Model;
 
 class Post extends Model
 {
@@ -28,161 +56,146 @@ class Post extends Model
 }
 ```
 
-Then register the cluster model class into the `config/category.php` file.
+### 2. Register a cluster
 
-```
+Replace the example clusters in `config/category.php` with your own:
+
+```php
 'clusters' => [
     'posts' => [
         'model' => App\Models\Post::class,
+        'source_path' => resource_path('categories/posts.json'), // optional
     ],
+],
+```
+
+| Key | Description |
+| --- | --- |
+| `model` (top level) | The category model. Extend `EloquentCategory\Category` to customize it. |
+| `clusters.*.model` | The model whose records are categorized. |
+| `clusters.*.source_path` | Optional JSON file used to seed the tree. |
+
+A source file is a list of names with optional `children`:
+
+```json
+[
+    {
+        "name": "Programming",
+        "children": [
+            { "name": "PHP", "children": [{ "name": "Laravel" }] },
+            { "name": "JavaScript" }
+        ]
+    },
+    { "name": "Travel" }
 ]
 ```
 
-Finally, synchronize configured cluster category models. This will seed root category and data when `source_path` json file is given.
+### 3. Create the trees
 
-```
-$ php artisan categories:sync
-```
-
-### Usage
-To get the repository instance of particular categories using the model static method `categories`.
-
-```
-Post::categories(); // EloquentCategory\CategoryRepository
+```bash
+php artisan categories:sync
 ```
 
-Or instantiate manually.
+This creates a root category for each cluster and adds the categories from its source file. It is required before using a cluster, even without a source file. Running it again adds new categories; it never renames, moves or deletes existing ones.
 
+## Usage
+
+### Categorize records
+
+```php
+$post->setCategory('laravel');   // slug
+$post->setCategory(5);           // ID
+$post->setCategory($category);   // Category instance
+
+$post->category;                 // ?EloquentCategory\Category
+$post->unsetCategory();
 ```
+
+`setCategory()` replaces the current category. It throws `EloquentCategory\Exceptions\CategorizableException` if the category is unknown, belongs to another cluster, or has children.
+
+### Query records
+
+```php
+Post::whereCategory('laravel')->get();   // slug, ID or Category instance
+```
+
+This matches records assigned to that exact category, not to its descendants. An unknown category matches nothing.
+
+You can also go from a category to its records through a relation named after the cluster in camel case, so `blog_posts` becomes `blogPosts`:
+
+```php
+$category->posts;
+```
+
+### Work with a category tree
+
+```php
 use EloquentCategory\CategoryRepository;
 
-$repository = new CategoryRepository('cluster_name'); // `cluster_name` is the key name set in the config file.
-
-// Or using the model class
-
-$repository = new CategoryRepository(Post::class);
+$categories = Post::categories();
+$categories = new CategoryRepository('posts');       // by cluster name
+$categories = new CategoryRepository(Post::class);   // by model class
 ```
 
-### Repository Methods
+| Method | Returns |
+| --- | --- |
+| `getTree()` | The whole cluster as a nested tree, with `children` loaded |
+| `getCollection()` | The top-level categories |
+| `allInDepth(int $depth = 1)` | All categories at a level, where 1 is the top level |
+| `findById(int $id)` | The category in this cluster, or `null` |
+| `findByName(string $name)` | The category in this cluster, or `null` |
+| `findBySlug(string $slug)` | The category in this cluster, or `null` |
+| `create(array $attributes, $parent = null)` | The new category, under a parent (ID or instance) or at the top level |
+| `getRoot()` | The cluster's root category, or `null` before `categories:sync` |
 
-```
-/**
- * Transform the categories collection into "heirarchy" structure.
- *
- * @return \Kalnoy\Nestedset\Collection
- */
-public function getTree();
-```
-```
-/**
- * Get all siblings category at the given depth level.
- *
- * @param integer $depth
- * @return \Kalnoy\Nestedset\Collection
- */
-public function allInDepth(int $depth = 1)
-```
-```
-/**
- * Create a child category of the given parent.
- *
- * @param array $attributes
- * @param  int|null $parent
- * @return \EloquentCategory\Category
- *
- * @throws \EloquentCategory\Exceptions\CategorizableException
- */
-public function create(array $attributes, $parent = null)
-```
-```
-/**
- * Find clustered child category by ID.
- *
- * @param integer $id
- * @return \EloquentCategory\Category
- */
-public function findById(int $id)
-```
-```
-/**
- *  Find clustered child category by name.
- *
- * @param string $name
- * @return \EloquentCategory\Category
- */
-public function findByName(string $name)
-```
-```
-/**
- *  Find clustered child category by slug.
- *
- * @param string $slug
- * @return \EloquentCategory\Category
- */
-public function findBySlug(string $slug)
+```php
+$php = Post::categories()->create(['name' => 'PHP']);
+
+Post::categories()->create(['name' => 'Laravel'], $php);
 ```
 
-### CategorizableTrait Methods
-```
-/**
- * Sets the category of model.
- *
- * @param  \EloquentCategory\Category|int
- * @return int
- */
-public function setCategory($category)
-```
-```
-/**
- * Unsets category of model.
- *
- * @return int
- */
-public function unsetCategory()
-```
-```
-/**
- * Instantiates new category repository instance of model.
- *
- * @return \EloquentCategory\CategoryRepository
- */
-public static function categories()
+### Category model
+
+Slugs are generated from the name on every save. `Category` uses the nested set `NodeTrait`, so its [relations and queries](https://github.com/lazychaser/laravel-nestedset#usage) (`ancestors`, `descendants`, `children`, `parent`) are available, plus:
+
+| Method | Returns |
+| --- | --- |
+| `getRootNode()` | The root category of its cluster |
+| `isLastDescendant()` | Whether it has no children |
+| `isLastDescendantOf(Category $node)` | Whether it is a leaf below the given category |
+
+### Validation
+
+```php
+use EloquentCategory\Validation\CategoryAssignable;
+use EloquentCategory\Validation\CategoryExists;
+
+$request->validate([
+    'category' => ['required', new CategoryAssignable('posts')],      // exists and is a leaf
+    'parent_id' => ['nullable', new CategoryExists('posts', 'id')],   // exists
+]);
 ```
 
-### Scope Query
-```
-/**
- * @param \Illuminate\Database\Eloquent\Builder $query
- * @param \EloquentCategory\Category|int|string $category
- *
- * @return \Illuminate\Database\Eloquent\Builder
- */
-public function scopeWhereCategory(Builder $query, $category)
+The first argument is the cluster name or model class. The second is the column to match: `slug` (default), `id` or `name`.
+
+## Limitations
+
+Slugs are unique across the whole `categories` table, not per cluster:
+
+- Creating a category whose name already exists, in any cluster, fails with a unique constraint error. `categories:sync` hits the same error when two clusters share a name.
+- When a name repeats within one source file, `categories:sync` keeps the first one and adds any children of the repeats to it. This affects the bundled `products.json` sample, which has repeated names.
+
+## Development
+
+```bash
+composer install
+composer test      # Pest and Orchestra Testbench
+composer lint      # Pint (composer format to fix)
+composer analyse   # Larastan
 ```
 
-### Model Methods
-```
-/**
- * Get the root category of current node.
- *
- * @return self
- */
-public function getRootNode()
-```
-```
-/**
- * Determine the category last descendant of given node.
- *
- * @param self $node
- * @return boolean
- */
-public function isLastDescendantOf(self $node)
-```
-```
-/**
- * Determine the category has no children means last descendant.
- *
- * @return boolean
- */
-public function isLastDescendant()
-```
+See the [changelog](CHANGELOG.md) for release notes.
+
+## License
+
+[MIT](LICENSE)
